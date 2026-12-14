@@ -17,7 +17,7 @@
         --surface: #ffffff;
         --surface-2: #f2f4f6;
         --ink: #1b2430;
-        --ink-2: #55606c;
+        --ink-2: #47525d;
         --line: #d5dbe1;
         --accent: #b3001b;
         --accent-ink: #8f0016;
@@ -48,9 +48,20 @@
         background: var(--bg);
         color: var(--ink);
         font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
+        line-height: 1.6;
+        -webkit-tap-highlight-color: transparent;
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
       }
       button, select, input { min-height: 2.25rem; font: inherit; color: inherit; }
+      :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+      .skip-link {
+        position: absolute; left: .75rem; top: -4rem; z-index: 60;
+        background: var(--surface); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 8px;
+        padding: .5rem .9rem; font-size: .85rem; font-weight: 700;
+        text-decoration: none; box-shadow: var(--shadow);
+      }
+      .skip-link:focus-visible { top: .75rem; }
 
       header.app-head {
         background: var(--surface);
@@ -108,7 +119,7 @@
       }
       .sec-label.acc { background: var(--acc-bg); color: var(--acc); }
       .acc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: .1rem 0 .55rem; }
-      .acc-stat { background: var(--surface-2); border-radius: 8px; padding: .55rem .5rem .5rem; text-align: center; }
+      .acc-stat { background: var(--surface-2); border-radius: 9px; padding: .55rem .5rem .5rem; text-align: center; }
       .acc-stat .v { display: block; font-size: 1.3rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
       .acc-stat .v small { font-size: .78rem; font-weight: 400; color: var(--ink-2); }
       .acc-stat .l { display: block; font-size: .75rem; color: var(--ink-2); margin-top: .1rem; }
@@ -140,7 +151,11 @@
         background: none; border: none; padding: .6rem .3rem; cursor: pointer; border-radius: 6px;
         min-height: 3rem;
       }
-      .trow-head:hover, .trow-head:focus-visible { background: var(--surface-2); }
+      @media (hover: hover) and (pointer: fine) {
+        .trow-head:hover { background: var(--surface-2); }
+      }
+      .trow-head:focus-visible { background: var(--surface-2); }
+      .trow-head:active { background: var(--chip); }
       .trow.sel .trow-head { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); }
       .trow .rk {
         flex: none; width: 1.6rem; text-align: right;
@@ -195,7 +210,7 @@
       }
       .tpin.sel .tpin-dot { outline: 3px solid var(--accent); outline-offset: 1px; }
 
-      .credits { font-size: .72rem; color: var(--ink-2); line-height: 1.65; box-shadow: none; }
+      .credits { font-size: .78rem; color: var(--ink-2); line-height: 1.65; box-shadow: none; }
       .credits p { margin: 0 0 .45rem; }
       .credits p:last-child { margin-bottom: 0; }
 
@@ -229,12 +244,29 @@
         font-size: 1.05rem; line-height: 1; cursor: pointer;
         display: inline-flex; align-items: center; justify-content: center;
       }
-      .popup-close:hover { filter: brightness(1.05); }
+      @media (hover: hover) and (pointer: fine) {
+        .popup-close:hover { filter: brightness(1.05); }
+        .popup-done:hover { filter: brightness(1.04); }
+      }
       .popup-done {
-        margin-top: 1rem; width: 100%; padding: .55rem; border-radius: 8px; cursor: pointer;
+        margin-top: 1rem; width: 100%; padding: .55rem; border-radius: 10px; cursor: pointer;
         border: 1px solid var(--line); background: var(--surface-2); font-weight: 700; font-size: .88rem;
       }
-      .popup-done:hover { filter: brightness(1.04); }
+      @media (prefers-reduced-motion: no-preference) {
+        .trow-head { transition: background-color .15s ease; }
+        .popup-close, .popup-done { transition: transform .12s ease, filter .15s ease; }
+        .popup-close:active, .popup-done:active { transform: scale(.97); }
+      }
+
+      /* 広い画面ではサマリーと町丁一覧を2カラムに（地図と出典は全幅） */
+      @media (min-width: 900px) {
+        main.layout {
+          display: grid;
+          grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+          align-items: start;
+        }
+        #mapCard, .credits { grid-column: 1 / -1; }
+      }
 
       @media (max-width: 860px) {
         h1.app-name { font-size: 1.25rem; }
@@ -293,10 +325,11 @@
     </style>
   </head>
   <body>
+    <a class="skip-link" href="#main">本文へスキップ</a>
     <header class="app-head">
       <div class="head-row">
         <h1 class="app-name">東京都治安<span class="mark">チェッカー</span></h1>
-        <span class="head-stats" id="headStats"></span>
+        <span class="head-stats" id="headStats" aria-live="polite"></span>
       </div>
       <p class="head-note"><strong>データは令和7年（2025年）年計。犯罪は警視庁の町丁目単位の認知件数で、発生地点そのものではありません。交通事故は警察庁データで、死亡・負傷のある人身事故のみです（物損事故は含まれません）。順位と犯罪率は人口1万人あたりの件数で計算しています（人口は令和2年国勢調査）。</strong>市区町村を選ぶと町丁ごとの件数一覧が出ます。町丁・字等はプルダウンから直接選ぶこともできます。町丁を押すと犯罪の内訳（罪種別・手口別）と交通事故（件数・死者数・負傷者数）がポップアップで開きます。地図は位置の目安ですが、選んだ町丁には境界線が引かれます。ピンを押しても同じポップアップが出ます。</p>
     </header>
@@ -309,7 +342,7 @@
       <span class="hint">住所のピンポイント検索ではなく、市区町村単位の表示です。</span>
     </div>
 
-    <main class="layout">
+    <main class="layout" id="main" tabindex="-1">
       <section class="card" id="cityCard" aria-label="市区町村サマリー"></section>
 
       <section class="card" id="townListCard" aria-label="町丁一覧"></section>
